@@ -1,0 +1,56 @@
+{
+  "courses": [
+    {
+      "id": "C001",
+      "name": "少儿编程",
+      "type": "科技",
+      "fee": 1200,
+      "capacity": 15
+    },
+    {
+      "id": "C002",
+      "name": "围棋",
+      "type": "艺术",
+      "fee": 600,
+      "capacity": 2
+    }
+  ],
+  "enrollments": [
+    {
+      "course_id": "C001",
+      "student": "张小明",
+      "parent": "张先生",
+      "phone": "1380000",
+      "enroll_date": "2024-03-01"
+    },
+    {
+      "course_id": "C001",
+      "student": "李小红",
+      "parent": "李女士",
+      "phone": "1390000",
+      "enroll_date": "2024-03-02"
+    },
+    {
+      "course_id": "C002",
+      "student": "王一一",
+      "parent": "王先生",
+      "phone": "1500001",
+      "enroll_date": "2024-03-10"
+    },
+    {
+      "course_id": "C002",
+      "student": "赵二二",
+      "parent": "赵女士",
+      "phone": "1500002",
+      "enroll_date": "2024-03-11"
+    }
+  ],
+  "payments": [
+    {
+      "course_id": "C001",
+      "phone": "1380000",
+      "amount": 1200,
+      "payment_date": "2024-03-05"
+    }
+  ]
+}
