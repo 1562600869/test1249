@@ -18,6 +18,9 @@ func cmdAddCourse(args []string) error {
 	if !ok {
 		return fmt.Errorf("缺少 --type 参数")
 	}
+	if !ValidCourseTypes[typeStr] {
+		return fmt.Errorf("课程类型无效: %s，可选值为：艺术、科技、体育、语言、数学", typeStr)
+	}
 	feeStr, ok := opts["fee"]
 	if !ok {
 		return fmt.Errorf("缺少 --fee 参数")
@@ -29,11 +32,17 @@ func cmdAddCourse(args []string) error {
 
 	fee, err := strconv.Atoi(feeStr)
 	if err != nil {
-		return fmt.Errorf("学费必须是整数: %s", feeStr)
+		return fmt.Errorf("学费格式错误: %s 不是有效的整数，请输入正整数（单位：分）", feeStr)
+	}
+	if fee <= 0 {
+		return fmt.Errorf("学费必须大于0，当前值: %d", fee)
 	}
 	capacity, err := strconv.Atoi(capacityStr)
 	if err != nil {
-		return fmt.Errorf("最大人数必须是整数: %s", capacityStr)
+		return fmt.Errorf("最大人数格式错误: %s 不是有效的整数，请输入正整数", capacityStr)
+	}
+	if capacity <= 0 {
+		return fmt.Errorf("最大人数必须大于0，当前值: %d", capacity)
 	}
 
 	course := Course{
@@ -87,7 +96,22 @@ func cmdEnroll(args []string) error {
 	}
 
 	err := RunTransaction(func(db *Database) error {
-		return db.AddEnrollment(enrollment)
+		course, exists := db.FindCourse(courseID)
+		if !exists {
+			return fmt.Errorf("课程 %s 不存在", courseID)
+		}
+		enrolled := db.CountEnrollments(courseID)
+		if enrolled >= course.Capacity {
+			return fmt.Errorf("课程 %s 已达最大人数 %d（当前已报名 %d 人）", courseID, course.Capacity, enrolled)
+		}
+		if _, exists := db.FindEnrollment(courseID, phone); exists {
+			return fmt.Errorf("手机号 %s 已报名课程 %s", phone, courseID)
+		}
+		if _, exists := db.FindEnrollmentByStudent(courseID, student); exists {
+			return fmt.Errorf("学员 %s 已报名课程 %s", student, courseID)
+		}
+		db.Enrollments = append(db.Enrollments, enrollment)
+		return nil
 	})
 	if err != nil {
 		return err
@@ -118,7 +142,10 @@ func cmdPay(args []string) error {
 
 	amount, err := strconv.Atoi(amountStr)
 	if err != nil {
-		return fmt.Errorf("金额必须是整数: %s", amountStr)
+		return fmt.Errorf("金额格式错误: %q 不是有效的整数，请输入正整数（单位：分），例如：1200", amountStr)
+	}
+	if amount <= 0 {
+		return fmt.Errorf("缴费金额必须大于0，当前值: %d 分，请输入正整数", amount)
 	}
 
 	payment := Payment{
@@ -129,7 +156,17 @@ func cmdPay(args []string) error {
 	}
 
 	err = RunTransaction(func(db *Database) error {
-		return db.AddPayment(payment)
+		if _, exists := db.FindCourse(courseID); !exists {
+			return fmt.Errorf("课程 %s 不存在", courseID)
+		}
+		if _, exists := db.FindEnrollment(courseID, phone); !exists {
+			return fmt.Errorf("手机号 %s 未报名课程 %s", phone, courseID)
+		}
+		if _, exists := db.FindPayment(courseID, phone); exists {
+			return fmt.Errorf("手机号 %s 已缴纳课程 %s 的费用，无需重复缴费", phone, courseID)
+		}
+		db.Payments = append(db.Payments, payment)
+		return nil
 	})
 	if err != nil {
 		return err
